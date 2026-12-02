@@ -1,4 +1,5 @@
 import './style.css';
+import { showEndgame, hideEndgame } from './endgame.js';
 import { SkatGame } from './skat-engine.js';
 import { SkatRenderer } from './renderer.js';
 import { TABLE_THEMES, CARD_BACKS, getTableTheme, getCardBack, loadThemePrefs, saveThemePrefs } from './themes.js';
@@ -8,6 +9,7 @@ const game = new SkatGame();
 const selectedSkat = new Set();
 let aiTimer = null;
 let toastTimer = null;
+let endgameShown = false;
 
 function showToast(msg) {
   const el = $('toast'); el.textContent = msg; el.classList.add('show');
@@ -45,12 +47,29 @@ function updateUI() {
   $('btn-bid').textContent = game.highestBidder === null ? 'Bid 18' : `Bid ${game.currentBid + 2}`;
   $('declare-controls').classList.toggle('hidden', !(game.phase === 'skat' && game.declarer === 0));
 
-  if (game.phase === 'bid') $('status-pill').textContent = game.turn === 0 ? 'Your bid' : `P${game.turn + 1} bidding…`;
-  else if (game.phase === 'skat') $('status-pill').textContent = game.declarer === 0 ? `Discard 2 cards (${selectedSkat.size}/2) & declare` : `P${game.declarer + 1} declaring…`;
-  else if (game.phase === 'play') $('status-pill').textContent = game.turn === 0 ? 'Your turn to play' : `P${game.turn + 1} thinking…`;
+  if (game.phase === 'bid') { endgameShown = false; $('status-pill').textContent = game.turn === 0 ? 'Your bid' : `P${game.turn + 1} bidding…`; }
+  else if (game.phase === 'skat') { endgameShown = false; $('status-pill').textContent = game.declarer === 0 ? `Discard 2 cards (${selectedSkat.size}/2) & declare` : `P${game.declarer + 1} declaring…`; }
+  else if (game.phase === 'play') { endgameShown = false; $('status-pill').textContent = game.turn === 0 ? 'Your turn to play' : `P${game.turn + 1} thinking…`; }
   else {
     const s = game.lastSummary;
     $('status-pill').textContent = s.won ? `P${s.declarer + 1} won (${s.declarerPts} pts)!` : `P${s.declarer + 1} lost (${s.declarerPts} pts)`;
+    if (!endgameShown) {
+      endgameShown = true;
+      const humanWon = (s.declarer === 0 && s.won) || (s.declarer !== 0 && !s.won);
+      showEndgame({
+        container: $('board').parentElement,
+        outcome: humanWon ? 'win' : 'loss',
+        title: humanWon ? 'Hand Won!' : 'Hand Lost',
+        subtitle: s.won ? `P${s.declarer + 1} made the contract (${s.declarerPts} pts)` : `P${s.declarer + 1} fell short (${s.declarerPts} pts)`,
+        stats: [
+          { label: 'P1 (You)', value: String(game.scores[0]) },
+          { label: 'P2', value: String(game.scores[1]) },
+          { label: 'P3', value: String(game.scores[2]) },
+        ],
+        onPlayAgain: () => $('btn-new-hand').click(),
+        playAgainLabel: 'Next Hand',
+      });
+    }
   }
 
   $('log').replaceChildren();
@@ -87,7 +106,7 @@ document.querySelectorAll('[data-mode]').forEach((b) =>
     scheduleAi();
   })
 );
-$('btn-new-hand').addEventListener('click', () => { clearTimeout(aiTimer); selectedSkat.clear(); game.resetHand(); updateUI(); scheduleAi(); });
+$('btn-new-hand').addEventListener('click', () => { hideEndgame($('board').parentElement); endgameShown = false; clearTimeout(aiTimer); selectedSkat.clear(); game.resetHand(); updateUI(); scheduleAi(); });
 
 document.querySelectorAll('.tab-btn').forEach((b) =>
   b.addEventListener('click', () => {
