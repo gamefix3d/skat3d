@@ -40,28 +40,28 @@
           <section class="card">
             <div class="flex items-center justify-between">
               <h2 class="card-title">Bidding &amp; Declaration</h2>
-              <span id="score-pill" class="pill mono text-[11px]">P1: 0</span>
+              <span id="score-pill" class="pill mono text-[11px]" data-focus-keep>P1: 0</span>
             </div>
-            <div id="bid-controls" class="mt-2.5 flex gap-2">
-              <button id="btn-bid" class="btn-primary flex-1">Bid 18+</button>
-              <button id="btn-pass" class="btn-ghost flex-1">Pass</button>
+            <div id="bid-controls" class="mt-2.5 flex gap-2" data-focus-keep>
+              <button data-sfx="off" id="btn-bid" class="btn-primary flex-1">Bid 18+</button>
+              <button data-sfx="off" id="btn-pass" class="btn-ghost flex-1">Pass</button>
             </div>
-            <div id="declare-controls" class="hidden mt-2.5 space-y-2">
+            <div id="declare-controls" class="hidden mt-2.5 space-y-2" data-focus-keep>
               <p class="text-xs text-sky-300">Select 2 cards to put in the Skat, then pick mode:</p>
               <div class="grid grid-cols-3 gap-1.5 text-xs">
-                <button data-mode="clubs" class="btn-ghost">♣ Clubs</button>
-                <button data-mode="spades" class="btn-ghost">♠ Spades</button>
-                <button data-mode="hearts" class="btn-ghost text-red-400">♥ Hearts</button>
-                <button data-mode="diamonds" class="btn-ghost text-red-400">♦ Diamonds</button>
-                <button data-mode="grand" class="btn-ghost">Grand</button>
-                <button data-mode="null" class="btn-ghost">Null</button>
+                <button data-sfx="off" data-mode="clubs" class="btn-ghost">♣ Clubs</button>
+                <button data-sfx="off" data-mode="spades" class="btn-ghost">♠ Spades</button>
+                <button data-sfx="off" data-mode="hearts" class="btn-ghost text-red-400">♥ Hearts</button>
+                <button data-sfx="off" data-mode="diamonds" class="btn-ghost text-red-400">♦ Diamonds</button>
+                <button data-sfx="off" data-mode="grand" class="btn-ghost">Grand</button>
+                <button data-sfx="off" data-mode="null" class="btn-ghost">Null</button>
               </div>
             </div>
             <div class="mt-2.5 grid grid-cols-2 gap-2">
               <label class="flex flex-col gap-1 text-[11px] text-zinc-400"><span>Table Felt</span><select id="table-theme" class="saved-select rounded-lg bg-white/5 border border-white/10 px-2 py-1"></select></label>
               <label class="flex flex-col gap-1 text-[11px] text-zinc-400"><span>Card Back</span><select id="back-theme" class="saved-select rounded-lg bg-white/5 border border-white/10 px-2 py-1"></select></label>
             </div>
-            <button id="btn-new-hand" class="btn-ghost mt-3 w-full">New Hand</button>
+            <button data-sfx="off" id="btn-new-hand" class="btn-ghost mt-3 w-full" data-focus-keep>New Hand</button>
           </section>
 
           <section class="card flex min-h-0 flex-1 flex-col">

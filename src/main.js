@@ -1,5 +1,7 @@
 import './style.css';
+import './focus.js';
 import { showEndgame, hideEndgame } from './endgame.js';
+import { sfx } from './sfx.js';
 import { SkatGame } from './skat-engine.js';
 import { SkatRenderer } from './renderer.js';
 import { TABLE_THEMES, CARD_BACKS, getTableTheme, getCardBack, loadThemePrefs, saveThemePrefs } from './themes.js';
@@ -16,16 +18,43 @@ function showToast(msg) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
 }
 
+function dealSfx() {
+  sfx.play('shuffle', { vol: 0.7 });
+  for (let i = 0; i < 6; i++) sfx.play('deal', { vol: 0.55, delay: 0.35 + i * 0.07 });
+}
+
+// You and (when an AI declares) both defenders count as the human side for trick/hand outcome sounds.
+const humanSide = (p) => p === 0 || (game.declarer !== null && game.declarer !== 0 && p !== game.declarer);
+
+function playSfx(res, { ai = false } = {}) {
+  sfx.play('deal', { vol: ai ? 0.8 : 1 });
+  if (res?.trickDone) {
+    const ours = humanSide(res.winPlayer);
+    sfx.play(ours ? 'chime' : 'bad', { vol: ours ? 0.8 : 0.5, delay: 0.18 });
+    if (res.handOver && game.lastSummary.won === (game.declarer === 0)) sfx.play('cash', { delay: 0.5 });
+  }
+  if (ai && game.phase === 'play' && game.turn === 0) sfx.play('turn', { vol: 0.5, delay: 0.25 });
+}
+
+function bidSfx(res, action) {
+  sfx.play('tick');
+  if (res?.redealt) dealSfx();
+  else if (res?.declarer !== undefined) sfx.play('flip', { delay: 0.2 }); // skat picked up
+}
+
 const renderer = new SkatRenderer($('board'), {
   onCardClick: (cardId) => {
     if (game.phase === 'skat' && game.declarer === 0) {
-      if (selectedSkat.has(cardId)) selectedSkat.delete(cardId);
-      else if (selectedSkat.size < 2) selectedSkat.add(cardId);
+      if (selectedSkat.has(cardId)) { selectedSkat.delete(cardId); sfx.play('deselect'); }
+      else if (selectedSkat.size < 2) { selectedSkat.add(cardId); sfx.play('select'); }
+      else sfx.play('error', { vol: 0.7 });
       updateUI();
       return;
     }
     if (game.phase === 'play' && game.turn === 0) {
-      if (!game.playCard(cardId)) { showToast('Must follow lead suit'); return; }
+      const res = game.playCard(cardId);
+      if (!res) { sfx.play('error', { vol: 0.7 }); showToast('Must follow lead suit'); return; }
+      playSfx(res);
       updateUI();
       scheduleAi();
     }
@@ -82,31 +111,38 @@ function scheduleAi() {
   clearTimeout(aiTimer);
   if (game.phase === 'over') return;
   if (game.phase === 'bid' && game.turn !== 0) {
-    aiTimer = setTimeout(() => { game.bid(game.chooseAiBid()); updateUI(); scheduleAi(); }, 400);
+    aiTimer = setTimeout(() => {
+      const b = game.chooseAiBid();
+      bidSfx(game.bid(b), b);
+      updateUI();
+      scheduleAi();
+    }, 400);
   } else if (game.phase === 'skat' && game.declarer !== 0) {
     aiTimer = setTimeout(() => {
       const { discardIds, mode } = game.chooseAiDiscardAndMode();
       game.declareGame(discardIds, mode);
+      sfx.play('lock');
       updateUI();
       scheduleAi();
     }, 500);
   } else if (game.phase === 'play' && game.turn !== 0) {
-    aiTimer = setTimeout(() => { game.playCard(game.chooseAiCard().id); updateUI(); scheduleAi(); }, 420);
+    aiTimer = setTimeout(() => { playSfx(game.playCard(game.chooseAiCard().id), { ai: true }); updateUI(); scheduleAi(); }, 420);
   }
 }
 
-$('btn-bid').addEventListener('click', () => { game.bid('bid'); updateUI(); scheduleAi(); });
-$('btn-pass').addEventListener('click', () => { game.bid('pass'); updateUI(); scheduleAi(); });
+$('btn-bid').addEventListener('click', () => { bidSfx(game.bid('bid'), 'bid'); updateUI(); scheduleAi(); });
+$('btn-pass').addEventListener('click', () => { bidSfx(game.bid('pass'), 'pass'); updateUI(); scheduleAi(); });
 document.querySelectorAll('[data-mode]').forEach((b) =>
   b.addEventListener('click', () => {
-    if (selectedSkat.size !== 2) { showToast('Select 2 cards to discard into the Skat first'); return; }
+    if (selectedSkat.size !== 2) { sfx.play('error', { vol: 0.7 }); showToast('Select 2 cards to discard into the Skat first'); return; }
     game.declareGame([...selectedSkat], b.dataset.mode);
+    sfx.play('lock');
     selectedSkat.clear();
     updateUI();
     scheduleAi();
   })
 );
-$('btn-new-hand').addEventListener('click', () => { hideEndgame($('board').parentElement); endgameShown = false; clearTimeout(aiTimer); selectedSkat.clear(); game.resetHand(); updateUI(); scheduleAi(); });
+$('btn-new-hand').addEventListener('click', () => { hideEndgame($('board').parentElement); endgameShown = false; clearTimeout(aiTimer); selectedSkat.clear(); game.resetHand(); dealSfx(); updateUI(); scheduleAi(); });
 
 document.querySelectorAll('.tab-btn').forEach((b) =>
   b.addEventListener('click', () => {
